@@ -1,33 +1,74 @@
 /** @format */
 
-function savefileGetNumber(key, defaultValue = 0.0) {
-	let retVal = localStorage.getItem(key);
+// Check if localStorage is available and accessible
+function isLocalStorageAvailable() {
+	try {
+		const test = '__storage_test__';
+		localStorage.setItem(test, test);
+		localStorage.removeItem(test);
+		return true;
+	} catch (e) {
+		return false;
+	}
+}
 
-	if (retVal == null) {
+// Cache for hiscore when localStorage is unavailable
+let hiscoreCache = 0;
+
+function savefileGetNumber(key, defaultValue = 0.0) {
+	try {
+		let retVal = localStorage.getItem(key);
+
+		if (retVal == null) {
+			return defaultValue;
+		} else {
+			return Number(retVal);
+		}
+	} catch (e) {
+		// Return default value if localStorage is not available
 		return defaultValue;
-	} else {
-		return Number(retVal);
 	}
 }
 
 // Returns if number was bigger
 function savefileUpdateNumber(key, value, defaultValue = 0.0) {
-	let diff = value - savefileGetNumber(key, defaultValue);
+	try {
+		let diff = value - savefileGetNumber(key, defaultValue);
 
-	if (diff > 0) {
-		localStorage.setItem(key, value);
-		return true;
-	} else {
+		if (diff > 0) {
+			localStorage.setItem(key, value);
+			return true;
+		} else {
+			return false;
+		}
+	} catch (e) {
+		// Silently fail if localStorage is not available
 		return false;
 	}
 }
 
 function savefileHiscoreGet() {
-	return savefileGetNumber("bcsqr", 0);
+	// Try to get from localStorage first
+	if (isLocalStorageAvailable()) {
+		return savefileGetNumber("bcsqr", 0);
+	}
+	// Fallback to cache
+	return hiscoreCache;
 }
 
 function savefileHiscoreUpdate(score) {
-	return savefileUpdateNumber("bcsqr", score);
+	// Try to update in localStorage first
+	if (isLocalStorageAvailable()) {
+		const updated = savefileUpdateNumber("bcsqr", score);
+		if (updated) hiscoreCache = score;
+		return updated;
+	}
+	// Fallback to cache
+	if (score > hiscoreCache) {
+		hiscoreCache = score;
+		return true;
+	}
+	return false;
 }
 
 // function savefileSet(key, val) {
